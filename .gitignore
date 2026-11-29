@@ -1,20 +1,13 @@
-# Dependencies & builds
 node_modules/
 dist/
 build/
-
-# Environment & secrets
 .env
 .env.*
 !.env.example
-
-# Editor & AI agent configs
 .vscode/
 .agents/
 .claude/
 .windsurf/
 skills-lock.json
-
-# OS / logs
 .DS_Store
 *.log
