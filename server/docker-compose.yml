@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: codecollab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: codecollab
+      POSTGRES_PASSWORD: codecollab_dev
+      POSTGRES_DB: codecollab
+    ports:
+      - "5439:5432"
+    volumes:
+      - codecollab_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codecollab -d codecollab"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  codecollab_pg_data:

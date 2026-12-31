@@ -1,58 +1,58 @@
-import React, { useRef, useEffect } from "react";
-import { Doc } from "yjs";
-import MonacoEditor from "@monaco-editor/react";
+import { useEffect, useState } from "react";
+import MonacoEditor, { type OnMount } from "@monaco-editor/react";
 import { MonacoBinding } from "y-monaco";
+import type { editor as MonacoEditorNS } from "monaco-editor";
+import type * as Y from "yjs";
+import type { Awareness } from "y-protocols/awareness";
 
-const Editor = ({
-  language,
-  yText,
-  awareness,
-}: {
+interface EditorProps {
   language: string;
-  yText: any;
-  awareness: any;
-}) => {
-  const bindingRef = useRef<any>(null);
+  yText: Y.Text;
+  awareness: Awareness;
+}
 
-  const handleEditorDidMount = (editor: any) => {
-    // 1. Create the binding immediately when the editor is ready
+const Editor = ({ language, yText, awareness }: EditorProps) => {
+  const [editorInstance, setEditorInstance] =
+    useState<MonacoEditorNS.IStandaloneCodeEditor | null>(null);
 
-    bindingRef.current = new MonacoBinding(
-      yText,
-      editor.getModel(),
-      new Set([editor]), // Passes the editor instance properly
-      awareness,
-    );
-    console.log(
-      `✅ Monaco editor bound to Yjs text type for language: ${language}`,
-    );
+  const handleMount: OnMount = (editor) => {
+    setEditorInstance(editor);
   };
 
   useEffect(() => {
+    if (!editorInstance) return;
+    const model = editorInstance.getModel();
+    if (!model) return;
+
+    const binding = new MonacoBinding(
+      yText,
+      model,
+      new Set([editorInstance]),
+      awareness,
+    );
+
     return () => {
-      if (bindingRef.current) {
-        bindingRef.current.destroy();
-        console.log(`🧹 Monaco binding destroyed for language: ${language}`);
-      }
+      binding.destroy();
     };
-  }, [language]);
+  }, [editorInstance, yText, awareness]);
+
   return (
     <MonacoEditor
       height="100%"
       language={language}
-      onMount={handleEditorDidMount}
+      onMount={handleMount}
       theme="vs-dark"
       options={{
-        selectOnLineNumbers: true, // Select the whole line when clicking on the line number
-        wordWrap: "on", // Automatically wrap lines that are too long
+        selectOnLineNumbers: true,
+        wordWrap: "on",
         minimap: {
-          enabled: false, // We don't need the minimap for this project layout
+          enabled: false,
         },
         fontSize: 14,
         scrollBeyondLastLine: false,
         readOnly: false,
       }}
-    ></MonacoEditor>
+    />
   );
 };
 

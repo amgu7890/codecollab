@@ -1,42 +1,62 @@
-import Layout from "./components/Layout";
+import { useEffect, useState } from "react";
+import { api, type User, type Workspace } from "./api";
+import AuthPage from "./components/AuthPage";
+import Dashboard from "./components/Dashboard";
 import Header from "./components/Header";
-import React, { useEffect, useState } from "react";
-import socket from "./socket";
+import Layout from "./components/Layout";
 
 function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
+
   useEffect(() => {
-    const onConnect = () => {
-      console.log("Connected to the webSocket server!");
-
-      console.log("sending ping to the server...");
-      socket.emit('ping');
-    };
-
-    const onDisconnect = () => {
-      console.log("Disconnected from the webSocket server.");
-    };
-
-    const onPong = () => {
-      console.log("Received pong from the server");
-    };
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-    socket.on("pong", onPong);
-    socket.connect();
-
-    return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
-      socket.off("pong", onPong);
-      socket.disconnect();
-    };
+    api
+      .getMe()
+      .then(({ user: u }) => setUser(u))
+      .catch(() => setUser(null))
+      .finally(() => setCheckingAuth(false));
   }, []);
-  return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col">
-      <Header></Header>
 
-      <div className="flex-1">
-        <Layout />
+  const handleLogout = async () => {
+    await api.logout().catch(() => {});
+    setActiveWorkspace(null);
+    setUser(null);
+  };
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-gray-900 text-gray-400 flex items-center justify-center text-sm">
+        Loading CodeCollab...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage onAuth={setUser} />;
+  }
+
+  if (!activeWorkspace) {
+    return (
+      <Dashboard
+        user={user}
+        onOpenWorkspace={setActiveWorkspace}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  return (
+    <div className="h-screen overflow-hidden bg-gray-900 text-white flex flex-col">
+      <Header
+        workspace={activeWorkspace}
+        user={user}
+        onWorkspaceUpdated={setActiveWorkspace}
+        onBack={() => setActiveWorkspace(null)}
+        onLogout={handleLogout}
+      />
+      <div className="flex-1 min-h-0">
+        <Layout workspaceId={activeWorkspace.id} userName={user.name} />
       </div>
     </div>
   );
